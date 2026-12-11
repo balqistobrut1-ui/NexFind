@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
     var apiBase by remember { mutableStateOf(BuildConfig.DEFAULT_API_BASE_URL) }
     var showSettings by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf("") }
     var results by remember { mutableStateOf(emptyList<Media>()) }
     var providers by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
                 }
                 OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),placeholder={Text("Cari gambar atau video...",color=Muted)},singleLine=true,shape=RoundedCornerShape(16.dp),trailingIcon={IconButton(onClick={
                     if(query.isBlank()) { error="Masukkan kata pencarian."; return@IconButton }
-                    loading=true; error=""
+                    loading=true; errorMessage=""
                     scope.launch {
                         try {
                             val base=apiBase.trim().trimEnd('/')
@@ -79,9 +79,9 @@ class MainActivity : ComponentActivity() {
                             val found=mutableListOf<Media>()
                             if(arr!=null) for(i in 0 until arr.length()) { val o=arr.getJSONObject(i); found += Media(o.optString("id"),o.optString("title"),o.optString("thumbnail"),o.optString("url"),o.optString("source")) }
                             results=found; providers=(json.optJSONArray("providers")?.let { a -> (0 until a.length()).joinToString { a.optString(it) } } ?: "")
-                            val warnings=json.optJSONArray("warnings"); if(warnings!=null && warnings.length()>0) error=warnings.joinToString { warnings.optString(it) }
-                            if(found.isEmpty() && error.isBlank()) error="Belum ada hasil. Periksa API key provider atau coba kata lain."
-                        } catch(e:Exception) { error=e.message ?: "Gagal menghubungi server." } finally { loading=false }
+                            val warnings=json.optJSONArray("warnings"); if(warnings!=null && warnings.length()>0) errorMessage=warnings.joinToString { warnings.optString(it) }
+                            if(found.isEmpty() && errorMessage.isBlank()) errorMessage="Belum ada hasil. Periksa API key provider atau coba kata lain."
+                        } catch(e:Exception) { errorMessage=e.message ?: "Gagal menghubungi server." } finally { loading=false }
                     }
                 }) { Icon(Icons.Default.Search,"Search",tint=Purple) } })
                 Spacer(Modifier.height(14.dp))
@@ -93,7 +93,7 @@ class MainActivity : ComponentActivity() {
                 }
                 Spacer(Modifier.height(10.dp))
                 if(loading) LinearProgressIndicator(Modifier.fillMaxWidth(),color=Purple)
-                if(error.isNotBlank()) Text(error,color=Color(0xFFFF9C9C),fontSize=12.sp,modifier=Modifier.padding(vertical=8.dp))
+                if(errorMessage.isNotBlank()) Text(errorMessage,color=Color(0xFFFF9C9C),fontSize=12.sp,modifier=Modifier.padding(vertical=8.dp))
                 if(providers.isNotBlank()) Text("Sumber: $providers",color=Muted,fontSize=11.sp,modifier=Modifier.padding(bottom=8.dp))
                 if(results.isEmpty() && !loading) Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) { Column(horizontalAlignment=Alignment.CenterHorizontally) { Text("Temukan sesuatu yang baru.",color=Ink,fontSize=17.sp,fontWeight=FontWeight.SemiBold); Text("Hasil pencarian dari provider yang terhubung akan muncul di sini.",color=Muted,fontSize=12.sp) } }
                 else LazyVerticalGrid(columns=GridCells.Fixed(2),contentPadding=PaddingValues(bottom=24.dp),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
