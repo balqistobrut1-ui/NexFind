@@ -66,7 +66,7 @@ class MainActivity : ComponentActivity() {
                     IconButton(onClick={showSettings=true}) { Icon(Icons.Default.Tune, "Settings", tint=Purple) }
                 }
                 OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),placeholder={Text("Cari gambar atau video...",color=Muted)},singleLine=true,shape=RoundedCornerShape(16.dp),trailingIcon={IconButton(onClick={
-                    if(query.isBlank()) { error="Masukkan kata pencarian."; return@IconButton }
+                    if(query.isBlank()) { errorMessage="Masukkan kata pencarian."; return@IconButton }
                     loading=true; errorMessage=""
                     scope.launch {
                         try {
