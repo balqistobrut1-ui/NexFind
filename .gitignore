@@ -1,0 +1,14 @@
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+
+# Node
+node_modules/
+backend/dist/
+
+# Secrets and local config
+.env
+.env.*.local
