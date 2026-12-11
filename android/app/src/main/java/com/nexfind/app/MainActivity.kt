@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
                             val found=mutableListOf<Media>()
                             if(arr!=null) for(i in 0 until arr.length()) { val o=arr.getJSONObject(i); found += Media(o.optString("id"),o.optString("title"),o.optString("thumbnail"),o.optString("url"),o.optString("source")) }
                             results=found; providers=(json.optJSONArray("providers")?.let { a -> (0 until a.length()).joinToString { a.optString(it) } } ?: "")
-                            val warnings=json.optJSONArray("warnings"); if(warnings!=null && warnings.length()>0) errorMessage=warnings.joinToString { warnings.optString(it) }
+                            val warnings=json.optJSONArray("warnings"); if(warnings!=null && warnings.length()>0) errorMessage=(0 until warnings.length()).joinToString { warnings.optString(it) }
                             if(found.isEmpty() && errorMessage.isBlank()) errorMessage="Belum ada hasil. Periksa API key provider atau coba kata lain."
                         } catch(e:Exception) { errorMessage=e.message ?: "Gagal menghubungi server." } finally { loading=false }
                     }
