@@ -20,6 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -55,6 +58,42 @@ class MainActivity : ComponentActivity() {
     var results by remember { mutableStateOf(emptyList<Media>()) }
     var providers by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+    fun searchNow() {
+        if (query.isBlank()) { errorMessage = "Masukkan kata pencarian."; return }
+        loading = true
+        errorMessage = ""
+        scope.launch {
+            try {
+                val base = apiBase.trim().trimEnd('/')
+                require(base.startsWith("https://") || base.startsWith("http://")) { "URL backend harus diawali https:// atau http://" }
+                val encoded = URLEncoder.encode(query, "UTF-8")
+                val safeParam = if (safe) "true" else "false"
+                val request = Request.Builder().url("$base/api/search?q=$encoded&type=$kind&safe_search=$safeParam&page=1&per_page=30").get().build()
+                val payload = withContext(Dispatchers.IO) {
+                    http.newCall(request).execute().use { response ->
+                        if (!response.isSuccessful) error("API HTTP ${response.code}")
+                        response.body?.string() ?: "{}"
+                    }
+                }
+                val json = JSONObject(payload)
+                val arr = json.optJSONArray("items")
+                val found = mutableListOf<Media>()
+                if (arr != null) for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    found += Media(o.optString("id"), o.optString("title"), o.optString("thumbnail"), o.optString("url"), o.optString("source"))
+                }
+                results = found
+                providers = json.optJSONArray("providers")?.let { a -> (0 until a.length()).joinToString { a.optString(it) } } ?: ""
+                val warnings = json.optJSONArray("warnings")
+                if (warnings != null && warnings.length() > 0) errorMessage = (0 until warnings.length()).joinToString { warnings.optString(it) }
+                if (found.isEmpty() && errorMessage.isBlank()) errorMessage = "Belum ada hasil. Coba kata pencarian lain."
+            } catch (e: Exception) {
+                errorMessage = e.message ?: "Gagal menghubungi server."
+            } finally {
+                loading = false
+            }
+        }
+    }
     MaterialTheme(colorScheme = darkColorScheme(primary=Purple, background=Bg, surface=Panel)) {
         Surface(Modifier.fillMaxSize(), color=Bg) {
             Column(Modifier.fillMaxSize().padding(horizontal=18.dp)) {
@@ -65,25 +104,7 @@ class MainActivity : ComponentActivity() {
                     }
                     IconButton(onClick={showSettings=true}) { Icon(Icons.Default.Tune, "Settings", tint=Purple) }
                 }
-                OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),placeholder={Text("Cari gambar atau video...",color=Muted)},singleLine=true,shape=RoundedCornerShape(16.dp),trailingIcon={IconButton(onClick={
-                    if(query.isBlank()) { errorMessage="Masukkan kata pencarian."; return@IconButton }
-                    loading=true; errorMessage=""
-                    scope.launch {
-                        try {
-                            val base=apiBase.trim().trimEnd('/')
-                            val encoded=URLEncoder.encode(query,"UTF-8")
-                            val safeParam=if(safe) "true" else "false"
-                            val request=Request.Builder().url("$base/api/search?q=$encoded&type=$kind&safe_search=$safeParam&page=1&per_page=30").get().build()
-                            val payload=withContext(Dispatchers.IO) { http.newCall(request).execute().use { response -> if(!response.isSuccessful) error("API HTTP ${response.code}") else response.body?.string() ?: "{}" } }
-                            val json=JSONObject(payload); val arr=json.optJSONArray("items")
-                            val found=mutableListOf<Media>()
-                            if(arr!=null) for(i in 0 until arr.length()) { val o=arr.getJSONObject(i); found += Media(o.optString("id"),o.optString("title"),o.optString("thumbnail"),o.optString("url"),o.optString("source")) }
-                            results=found; providers=(json.optJSONArray("providers")?.let { a -> (0 until a.length()).joinToString { a.optString(it) } } ?: "")
-                            val warnings=json.optJSONArray("warnings"); if(warnings!=null && warnings.length()>0) errorMessage=(0 until warnings.length()).joinToString { warnings.optString(it) }
-                            if(found.isEmpty() && errorMessage.isBlank()) errorMessage="Belum ada hasil. Periksa API key provider atau coba kata lain."
-                        } catch(e:Exception) { errorMessage=e.message ?: "Gagal menghubungi server." } finally { loading=false }
-                    }
-                }) { Icon(Icons.Default.Search,"Search",tint=Purple) } })
+                OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),placeholder={Text("Cari gambar atau video...",color=Muted)},singleLine=true,keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search),keyboardActions=KeyboardActions(onSearch={searchNow()}),shape=RoundedCornerShape(16.dp),trailingIcon={IconButton(onClick={searchNow}) { Icon(Icons.Default.Search,"Search",tint=Purple) } })
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected=kind=="images",onClick={kind="images"},label={Text("Gambar")})
