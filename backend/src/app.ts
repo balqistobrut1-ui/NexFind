@@ -12,4 +12,8 @@ await app.register(rateLimit, { max: 90, timeWindow: "1 minute" });
 app.get("/health", async () => ({ ok: true, service: "nexfind-api", version: "0.1.0" }));
 await registerSearchRoutes(app);
 
-export default app;
+
+
+app.get("/", async () => ({ service: "nexfind-api", status: "online" }));
+
+await app.listen({ port: Number(process.env.PORT ?? 3000), host: "0.0.0.0" });
