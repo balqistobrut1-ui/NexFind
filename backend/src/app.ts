@@ -11,3 +11,5 @@ await app.register(cors, { origin: process.env.CORS_ORIGIN ?? "*" });
 await app.register(rateLimit, { max: 90, timeWindow: "1 minute" });
 app.get("/health", async () => ({ ok: true, service: "nexfind-api", version: "0.1.0" }));
 await registerSearchRoutes(app);
+
+export default app;
